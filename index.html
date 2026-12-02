@@ -286,7 +286,7 @@ function render(){
     {n:'CTR',type:'line',c:'#c2255c',axis:1,v:col('ctr'),fmt:v=>fP(v)}]);
   main.innerHTML='<div class="rep">'+
     '<div class="rep-head"><div class="rep-title">Other Brands\' Benchmarks</div></div>'+
-    '<div class="rep-take">Brand: '+BRANDS[BMS.brand]+' · Số liệu tổng toàn store theo ngày, dữ liệu đến '+lastD.split('-').reverse().join('/')+'. Doanh thu Organic = Doanh thu − Ads sales; TACOS = chi phí QC / doanh thu; ACOS = chi phí QC / Ads sales.</div>'+
+    '<div class="rep-take">Brand: '+BRANDS[BMS.brand]+' · Số liệu tổng toàn store theo ngày, dữ liệu đến '+lastD.split('-').reverse().join('/')+'.</div>'+
     filters+
     '<h2 class="rep-h2">Xu hướng tổng quan trong kỳ</h2>'+
     '<div class="rep-filters" style="position:static;border:0;padding:0;margin:0 0 10px">'+seg('s1',BMS.s1)+(BMS.s1.mode==='week'?wseg('s1',BMS.s1):'')+'</div>'+
