@@ -289,7 +289,7 @@ function chartDefs(items){
   return {
     c1:{ds:[bar('Doanh thu',col('rev'),CL.acc,'usd'),line('TACOS',col('tacos'),CL.amb,'pct','y2')],
         sc:{y:{ticks:{callback:AXF.usd}},y2:Object.assign({},right,{ticks:Object.assign({},right.ticks,{callback:AXF.pct})})}},
-    c2:{ds:[bar('Đơn hàng',col('orders'),CL.amb,'n'),line('Units',col('units'),'#1c7ed6','n')],
+    c2:{ds:[bar('Đơn hàng',col('orders'),CL.acc,'n'),line('Units',col('units'),CL.amb,'n')],
         sc:{y:{ticks:{callback:AXF.n}}}},
     c3:{ds:[line('TACOS',col('tacos'),CL.amb,'pct'),line('ACOS',col('acos'),CL.acc,'pct'),line('% Organic',col('orgPct'),CL.good,'pct'),
             line('CR Ads',col('crAds'),'#B5667A','pct'),line('CTR',col('ctr'),'#8C7AB8','pct'),line('CR Total',col('crTot'),'#6E9E8A','pct')],
