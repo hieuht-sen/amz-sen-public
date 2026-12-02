@@ -80,6 +80,8 @@ body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:'Plus
 header.top{padding:18px 28px 0}header.top h1{margin:0;font-size:22px}header.top .s{color:var(--color-fg-muted);font-size:12.5px;margin-top:2px}
 nav.tabs{display:flex;gap:6px;padding:14px 28px 0;border-bottom:1px solid var(--color-border-line);flex-wrap:wrap}nav.tabs button{font:inherit;font-weight:600;padding:9px 16px;border:1px solid transparent;border-bottom:0;background:none;color:var(--color-fg-muted);border-radius:9px 9px 0 0;cursor:pointer}nav.tabs button.on{background:#fff;color:#2f8f63;border-color:var(--color-border-line);margin-bottom:-1px}
 main{padding:20px 28px 40px}.pend{background:#fff;border:1px dashed var(--color-border-line);border-radius:12px;padding:22px;color:var(--color-fg-muted);max-width:720px}
+.rep .bm-tbl th:first-child:not(.bm-k),.rep .bm-tbl td:first-child:not(.bm-k){position:static}
+.rep .bm-tbl .bm-k{position:sticky;left:0;z-index:3;background:var(--color-panel)}
 </style></head><body>
 <div class="gate" id="gate"><div style="font-size:30px">🔒</div><h1>[AMZ] SEN | Báo cáo dự án</h1><input id="gp" type="password" placeholder="Nhập mật khẩu…" autocomplete="off"><button id="gb">Mở báo cáo</button><div class="e" id="ge"></div></div>
 <div id="app" hidden><header class="top"><h1>[AMZ] SEN | Báo cáo dự án</h1><div class="s" id="sub"></div></header><nav class="tabs" id="tabs"></nav><main id="main"></main></div>
@@ -257,11 +259,11 @@ function render(){
   /* ---- Section 1: bảng tổng quan theo thời gian tăng dần ---- */
   const all1=aggregate(R,BMS.s1.mode);
   const disp1=all1.filter(a=>yr==='all'||a.p.key.slice(0,4)===yr);
-  let t1='<div class="rep-tw"><table class="rep-table"><thead><tr><th rowspan="2">Kỳ</th>'+
+  let t1='<div class="rep-tw"><table class="rep-table bm-tbl"><thead><tr><th class="bm-k" rowspan="2">Kỳ</th>'+
     MET.map(mt=>'<th colspan="'+(mt.t==='p'?2:3)+'" style="text-align:center">'+mt.l+'</th>').join('')+
     '</tr><tr>'+MET.map(mt=>'<th>Giá trị</th>'+(mt.t==='p'?'<th>Δ pp</th>':'<th>Δ</th><th>Δ%</th>')).join('')+'</tr></thead><tbody>';
   disp1.forEach(a=>{
-    t1+='<tr><td>'+labelOf(a,BMS.s1.mode,BMS.s1.wt,false)+'</td>';
+    t1+='<tr><td class="bm-k">'+labelOf(a,BMS.s1.mode,BMS.s1.wt,false)+'</td>';
     MET.forEach(mt=>{t1+=valCell(mt,a.m[mt.k]);t1+=a.prev?dCell(mt,a.m[mt.k],a.prev[mt.k],mt.good):(mt.t==='p'?'<td>—</td>':'<td>—</td><td>—</td>')});
     t1+='</tr>';
   });
