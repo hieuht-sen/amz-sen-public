@@ -167,7 +167,7 @@ document.getElementById('gb').onclick=open_;document.getElementById('gp').addEve
 (function(){
 const COLS=['sess','units','orders','sales','imp','clk','spend','adSales','adOrd','adUnits'];
 const BRANDS={coolmate:'Coolmate',mbb:'MBB',empura:'Empura',senotori:'Senotori'};
-const BMS={ds:null,rows:{},brand:'coolmate',year:'all',s1:{mode:'week',wt:'wm'},s2:{mode:'month',wt:'wm'}};
+const BMS={ds:null,rows:{},brand:'coolmate',year:'all',s1:{mode:'week',wt:'wm'},s2:{mode:'month',wt:'wm'},hideAbs:false};
 const MODES=[['day','Ngày'],['week','Tuần'],['month','Tháng'],['quarter','Quý']];
 const CL={acc:'#72C395',amb:'#D99A2B',good:'#2F8F63',mut:'#667A70',line:'#D5E3DA'};
 const FONT="'Plus Jakarta Sans',system-ui,sans-serif";
@@ -245,7 +245,7 @@ function shareOf(a,mode,wt,tot){
   else den=tot.year[k.slice(0,4)];
   return den?a.m.rev/den:null;
 }
-function dCell(mt,cur,prev,good){
+function dCell(mt,cur,prev,good,hA){
   if(mt.t==='p'){
     const d=(cur==null||prev==null)?null:(cur-prev)*100;
     const cls=d==null||d===0?'':((d*good)>0?'pos':'neg');
@@ -256,29 +256,29 @@ function dCell(mt,cur,prev,good){
   const pc=(d==null||!prev)?null:d/Math.abs(prev)*100;
   const cls=d==null||d===0?'':((d*good)>0?'pos':'neg');
   const fmt=mt.k==='rev'||mt.k==='org'||mt.k==='spend'||mt.k==='cpc'?fM:fN;
-  return '<td class="'+cls+'">'+(d==null?'—':(d<0?'−':d>0?'+':'')+fmt(Math.abs(d),dp))+'</td>'+
-         '<td class="'+cls+'">'+(pc==null?'—':sg(pc)+fN(pc,1)+'%')+'</td>';
+  const abs=hA?'':'<td class="'+cls+'">'+(d==null?'—':(d<0?'−':d>0?'+':'')+fmt(Math.abs(d),dp))+'</td>';
+  return abs+'<td class="'+cls+'">'+(pc==null?'—':sg(pc)+fN(pc,1)+'%')+'</td>';
 }
 function valCell(mt,v){
   if(mt.t==='p')return '<td class="grp">'+fP(v)+'</td>';
   const f=mt.k==='rev'||mt.k==='org'||mt.k==='spend'||mt.k==='cpc'?fM:fN;
   return '<td class="grp">'+f(v,mt.dp||0)+'</td>';
 }
-function spanOf(mt){return (mt.t==='p'?2:3)+(mt.share?1:0)}
+function spanOf(mt,hA){return (mt.t==='p'||hA?2:3)+(mt.share?1:0)}
 
-function table(R,s,yr){
+function table(R,s,yr){const hA=!!BMS.hideAbs;
   const all=aggregate(R,s.mode);
   const disp=all.filter(a=>yr==='all'||a.p.key.slice(0,4)===yr);
   const tot={month:{},year:{}};
   R.forEach(r=>{const mk=r.d.slice(0,7),yk=r.d.slice(0,4);tot.month[mk]=(tot.month[mk]||0)+r.sales;tot.year[yk]=(tot.year[yk]||0)+r.sales});
   let h='<div class="bm-tw"><table class="rep-table bm-tbl"><thead>'+
-    '<tr><th class="bm-k" rowspan="2">Kỳ</th>'+MET.map(mt=>'<th class="grp" colspan="'+spanOf(mt)+'" style="text-align:center">'+mt.l+'</th>').join('')+'</tr>'+
-    '<tr>'+MET.map(mt=>'<th class="grp">Giá trị</th>'+(mt.t==='p'?'<th>Δ pp</th>':'<th>Δ</th><th>Δ%</th>')+(mt.share?'<th>% đóng góp</th>':'')).join('')+'</tr></thead><tbody>';
+    '<tr><th class="bm-k" rowspan="2">Kỳ</th>'+MET.map(mt=>'<th class="grp" colspan="'+spanOf(mt,hA)+'" style="text-align:center">'+mt.l+'</th>').join('')+'</tr>'+
+    '<tr>'+MET.map(mt=>'<th class="grp">Giá trị</th>'+(mt.t==='p'?'<th>Δ pp</th>':(hA?'':'<th>Δ</th>')+'<th>Δ%</th>')+(mt.share?'<th>% đóng góp</th>':'')).join('')+'</tr></thead><tbody>';
   disp.forEach(a=>{
     h+='<tr><td class="bm-k">'+labelOf(a,s.mode,s.wt,false)+'</td>';
     MET.forEach(mt=>{
       h+=valCell(mt,a.m[mt.k]);
-      h+=a.prev?dCell(mt,a.m[mt.k],a.prev[mt.k],mt.good):(mt.t==='p'?'<td>—</td>':'<td>—</td><td>—</td>');
+      h+=a.prev?dCell(mt,a.m[mt.k],a.prev[mt.k],mt.good,hA):(mt.t==='p'?'<td>—</td>':(hA?'':'<td>—</td>')+'<td>—</td>');
       if(mt.share)h+='<td>'+fP(shareOf(a,s.mode,s.wt,tot))+'</td>';
     });
     h+='</tr>';
@@ -353,6 +353,7 @@ function render(){
   DISP2=all2.filter(a=>yr==='all'||a.p.key.slice(0,4)===yr);
   LABS_L=DISP2.map(a=>labelOf(a,BMS.s2.mode,BMS.s2.wt,false));
   LABS_S=DISP2.map(a=>labelOf(a,BMS.s2.mode,BMS.s2.wt,true));
+  const chk='<label style="margin-left:auto;display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;color:var(--color-fg)"><input type="checkbox" data-bms-chk="1"'+(BMS.hideAbs?' checked':'')+'> Ẩn cột Δ tuyệt đối</label>';
   const CAP='Bấm vào ô chú giải bên dưới để bật/tắt yếu tố bạn muốn xem.';
   const card=(ci,title)=>'<div class="rep-card bm-card" data-ci="'+ci+'"><button type="button" class="bm-zb" aria-label="Phóng to biểu đồ">⤢</button><h3>'+title+'</h3><div class="cap">'+CAP+'</div><div class="bm-box"><canvas id="bmc'+ci+'"></canvas></div></div>';
   main.innerHTML='<div class="rep">'+
@@ -361,7 +362,7 @@ function render(){
     '<div class="rep-take">Brand: '+BRANDS[BMS.brand]+' · Số liệu tổng toàn store theo ngày, dữ liệu đến '+lastD.split('-').reverse().join('/')+'.</div>'+
     filters+
     '<h2 class="rep-h2">Xu hướng tổng quan trong kỳ</h2>'+
-    '<div class="rep-filters" style="position:static;border:0;padding:0;margin:0 0 10px">'+seg('s1',BMS.s1)+(BMS.s1.mode==='week'?wseg('s1',BMS.s1):'')+'</div>'+
+    '<div class="rep-filters" style="position:static;border:0;padding:0;margin:0 0 10px">'+seg('s1',BMS.s1)+(BMS.s1.mode==='week'?wseg('s1',BMS.s1):'')+chk+'</div>'+
     table(R,BMS.s1,yr)+
     '<div class="rep-note">Δ là chênh lệch so với kỳ liền trước; Δ% tính trên giá trị kỳ liền trước; chỉ số tỷ lệ hiển thị Δ theo điểm phần trăm (pp). Màu xanh: tốt hơn kỳ trước; đỏ: xấu hơn. % đóng góp: doanh thu kỳ / tổng doanh thu tháng (so sánh theo Ngày và Tuần của tháng) hoặc tổng năm (Tuần của năm, Tháng, Quý).</div>'+
     '<h2 class="rep-h2">Xu hướng chi tiết trong kỳ</h2>'+
@@ -416,6 +417,7 @@ function bind(){
     BMS[sid][kind]=val;render();
   });
   main.addEventListener('change',e=>{
+    if(e.target.dataset.bmsChk){BMS.hideAbs=e.target.checked;render();return}
     const s=e.target.closest('[data-bms-sel]');if(!s)return;
     if(s.dataset.bmsSel==='brand')BMS.brand=s.value;else BMS.year=s.value;
     render();
