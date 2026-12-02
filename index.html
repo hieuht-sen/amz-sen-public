@@ -107,6 +107,10 @@ main{padding:20px 28px 40px}.pend{background:#fff;border:1px dashed var(--color-
 .rep .bmz-row input::-webkit-slider-thumb{-webkit-appearance:none;pointer-events:auto;width:12px;height:22px;border-radius:3px;background:var(--rep-accent);cursor:ew-resize;border:0}
 .rep .bmz-row input::-moz-range-track{background:transparent}
 .rep .bmz-row input::-moz-range-thumb{pointer-events:auto;width:12px;height:22px;border-radius:3px;background:var(--rep-accent);cursor:ew-resize;border:0}
+#ovRoot .fg select,#ovRoot .dd>button,#ovRoot .rp-seg{height:40px;box-sizing:border-box}
+#ovRoot .fg:has(#selCmp)>label{display:flex;flex-direction:column;gap:4px;line-height:16px}
+#ovRoot .fg:has(#selCmp)>label>div{height:40px}
+#ovRoot .fg>label,#ovRoot .lbl{line-height:16px}
 </style></head><body>
 <div class="gate" id="gate"><div style="font-size:30px">🔒</div><h1>[AMZ] SEN | Báo cáo dự án</h1><input id="gp" type="password" placeholder="Nhập mật khẩu…" autocomplete="off"><button id="gb">Mở báo cáo</button><div class="e" id="ge"></div></div>
 <div id="app" hidden><header class="top"><h1>[AMZ] SEN | Báo cáo dự án</h1><div class="s" id="sub"></div></header><nav class="tabs" id="tabs"></nav><main id="main"></main></div>
