@@ -104,9 +104,9 @@ async function dec(env,pw){const km=await crypto.subtle.importKey('raw',new Text
 const k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:u8(env.s),iterations:env.n,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['decrypt']);
 const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:u8(env.i)},k,u8(env.c));if(env.z){return JSON.parse(await new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream('gzip'))).text())}return JSON.parse(new TextDecoder().decode(pt))}
 const get=async n=>{try{const r=await fetch(n+'?v='+Date.now());return r.ok?await r.json():null}catch(e){return null}};
-const TABS=[['ov','Overview'],['ba','Brand Analytics'],['st','Search Term'],['amc','AMC'],['tg','Target']];
+const TABS=[['ov','Overview'],['ba','Brand Analytics'],['st','Search Term'],['amc','AMC'],['tg','Target'],['bm','Benchmark']];
 let ALL=null;
-async function show(id){if(id==='ba'&&!window._BA){try{const e=await get('data-ba.enc');window._BA=e?await dec(e,window._PW):{}}catch(x){window._BA={}}}
+async function show(id){if(id==='bm')return showBM();if(id==='ba'&&!window._BA){try{const e=await get('data-ba.enc');window._BA=e?await dec(e,window._PW):{}}catch(x){window._BA={}}}
 if(id==='st'&&!window._ST){document.getElementById('main').innerHTML='<div class="pend">Đang tải dữ liệu Search Term…</div>';try{const e=await get('data-st.enc');window._ST=e?await dec(e,window._PW):null}catch(x){window._ST=null}}
 document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===id));
 const m=document.getElementById('main');m.innerHTML='';
@@ -130,4 +130,202 @@ document.getElementById('sub').textContent='';
 const t=document.getElementById('tabs');TABS.forEach(([id,l])=>{const b=document.createElement('button');b.dataset.t=id;b.textContent=l;b.onclick=()=>show(id);t.appendChild(b)});
 show('ov')}
 document.getElementById('gb').onclick=open_;document.getElementById('gp').addEventListener('keydown',e=>{if(e.key==='Enter')open_()});
+</script><script>
+/* ===== Tab Benchmark: Other Brands' Benchmarks (dữ liệu: data-bm.enc) ===== */
+(function(){
+const COLS=['sess','units','orders','sales','imp','clk','spend','adSales','adOrd','adUnits'];
+const BRANDS={coolmate:'Coolmate',mbb:'MBB'};
+const BMS={ds:null,rows:{},brand:'coolmate',year:'all',s1:{mode:'week',wt:'wm'},s2:{mode:'month',wt:'wm'}};
+const MODES=[['day','Ngày'],['week','Tuần'],['month','Tháng'],['quarter','Quý']];
+/* k: khóa; t: m = tiền/đếm (có Δ tuyệt đối và Δ%), p = tỷ lệ (có Δ pp); good: chiều tốt */
+const MET=[
+ {k:'rev',l:'Doanh thu',t:'m',good:1},
+ {k:'org',l:'Doanh thu Organic',t:'m',good:1},
+ {k:'orgPct',l:'% Organic',t:'p',good:1},
+ {k:'orders',l:'Đơn hàng',t:'m',good:1},
+ {k:'units',l:'Units',t:'m',good:1},
+ {k:'spend',l:'Chi phí quảng cáo',t:'m',good:-1},
+ {k:'tacos',l:'TACOS',t:'p',good:-1},
+ {k:'acos',l:'ACOS',t:'p',good:-1},
+ {k:'crTot',l:'CR Total',t:'p',good:1},
+ {k:'crAds',l:'CR Ads',t:'p',good:1},
+ {k:'ctr',l:'CTR',t:'p',good:1},
+ {k:'cpc',l:'CPC',t:'m',good:-1,dp:2},
+ {k:'impr',l:'Impression',t:'m',good:1}
+];
+const pad=n=>String(n).padStart(2,'0');
+const ymd=dt=>dt.getUTCFullYear()+'-'+pad(dt.getUTCMonth()+1)+'-'+pad(dt.getUTCDate());
+const fN=(v,dp=0)=>v==null||!isFinite(v)?'—':(v<0?'−':'')+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:dp,maximumFractionDigits:dp});
+const fM=(v,dp=0)=>v==null||!isFinite(v)?'—':(v<0?'−$':'$')+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:dp,maximumFractionDigits:dp});
+const fP=v=>v==null||!isFinite(v)?'—':fN(v*100,1)+'%';
+const sg=v=>v>0?'+':'';
+const compact=v=>{const a=Math.abs(v);if(a>=1e6)return (v/1e6).toFixed(1)+'M';if(a>=1e3)return (v/1e3).toFixed(a>=1e4?0:1)+'K';return fN(v,0)};
+
+function periodOf(mode,d){
+  const [y,m,dd]=d.split('-').map(Number);const t=Date.UTC(y,m-1,dd);
+  if(mode==='day')return {key:d};
+  if(mode==='month')return {key:y+'-'+pad(m)};
+  if(mode==='quarter')return {key:y+'-Q'+(Math.floor((m-1)/3)+1)};
+  const mon=new Date(t-((new Date(t).getUTCDay()+6)%7)*864e5);
+  const thu=new Date(mon.getTime()+3*864e5), sun=new Date(mon.getTime()+6*864e5);
+  const ty=thu.getUTCFullYear(), tm=thu.getUTCMonth()+1, wm=Math.ceil(thu.getUTCDate()/7);
+  const doy=Math.round((thu.getTime()-Date.UTC(ty,0,1))/864e5)+1, wy=Math.ceil(doy/7);
+  return {key:ymd(mon),ty,tm,wm,wy,rng:pad(mon.getUTCDate())+'/'+pad(mon.getUTCMonth()+1)+'–'+pad(sun.getUTCDate())+'/'+pad(sun.getUTCMonth()+1)};
+}
+function derive(a){
+  const org=a.sales-a.adSales;
+  return {rev:a.sales,org,orgPct:a.sales?org/a.sales:null,orders:a.orders,units:a.units,spend:a.spend,
+    tacos:a.sales?a.spend/a.sales:null,acos:a.adSales?a.spend/a.adSales:null,
+    crTot:a.sess?a.orders/a.sess:null,crAds:a.clk?a.adOrd/a.clk:null,ctr:a.imp?a.clk/a.imp:null,
+    cpc:a.clk?a.spend/a.clk:null,impr:a.imp};
+}
+function aggregate(rows,mode){
+  const map=new Map();
+  for(const r of rows){
+    const p=periodOf(mode,r.d);
+    let a=map.get(p.key);
+    if(!a){a=Object.assign({p,days:0},Object.fromEntries(COLS.map(c=>[c,0])));map.set(p.key,a)}
+    COLS.forEach(c=>a[c]+=r[c]);a.days++;
+  }
+  const out=[...map.values()].sort((x,y)=>x.p.key<y.p.key?-1:x.p.key>y.p.key?1:0);
+  out.forEach((a,i)=>{a.m=derive(a);a.prev=i?out[i-1].m:null});
+  return out;
+}
+function labelOf(a,mode,wt,short){
+  const k=a.p.key,p=a.p;
+  if(mode==='day'){const [y,m,d]=k.split('-');return short?d+'/'+m:d+'/'+m+'/'+y}
+  if(mode==='month'){const [y,m]=k.split('-');return short?m+'/'+y.slice(2):'Tháng '+m+'/'+y}
+  if(mode==='quarter'){const [y,q]=k.split('-');return short?q+'/'+y.slice(2):q+'/'+y}
+  if(wt==='wy')return short?'W'+p.wy+'/'+String(p.ty).slice(2):'Tuần '+p.wy+' · '+p.ty+' ('+p.rng+')';
+  return short?'T'+p.tm+' W'+p.wm:'Tuần '+p.wm+' · T'+pad(p.tm)+'/'+p.ty+' ('+p.rng+')';
+}
+function dCell(mt,cur,prev,good){
+  if(mt.t==='p'){
+    const d=(cur==null||prev==null)?null:(cur-prev)*100;
+    const cls=d==null||d===0?'':((d*good)>0?'pos':'neg');
+    return '<td class="'+cls+'">'+(d==null?'—':sg(d)+fN(d,1)+' pp')+'</td>';
+  }
+  const dp=mt.dp||0;
+  const d=(cur==null||prev==null)?null:cur-prev;
+  const pc=(d==null||!prev)?null:d/Math.abs(prev)*100;
+  const cls=d==null||d===0?'':((d*good)>0?'pos':'neg');
+  const fmt=mt.k==='rev'||mt.k==='org'||mt.k==='spend'||mt.k==='cpc'?fM:fN;
+  return '<td class="'+cls+'">'+(d==null?'—':(d<0?'−':d>0?'+':'')+fmt(Math.abs(d),dp))+'</td>'+
+         '<td class="'+cls+'">'+(pc==null?'—':sg(pc)+fN(pc,1)+'%')+'</td>';
+}
+function valCell(mt,v){
+  if(mt.t==='p')return '<td>'+fP(v)+'</td>';
+  const f=mt.k==='rev'||mt.k==='org'||mt.k==='spend'?fM:mt.k==='cpc'?fM:fN;
+  return '<td>'+f(v,mt.dp||0)+'</td>';
+}
+function svgChart(labels,series){
+  const W=640,H=240,L=58,R=58,T=12,B=26,iw=W-L-R,ih=H-T-B,n=labels.length;
+  const mx=ax=>{let m=0;series.filter(s=>s.axis===ax).forEach(s=>s.v.forEach(x=>{if(x!=null&&isFinite(x)&&x>m)m=x}));return m*1.08||1};
+  const M=[mx(0),mx(1)];
+  const X=i=>L+(n<=1?iw/2:i*iw/(n-1));
+  const Y=(ax,v)=>T+ih-(v/M[ax])*ih;
+  let g='';
+  for(let k=0;k<=4;k++){const y=T+ih-k*ih/4;g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y+'" y2="'+y+'" stroke="var(--cds-chart-grid)"/>';
+    g+='<text x="'+(L-6)+'" y="'+(y+4)+'" text-anchor="end" font-size="10" fill="var(--cds-chart-muted)">'+compact(M[0]*k/4)+'</text>';
+    if(series.some(s=>s.axis===1))g+='<text x="'+(W-R+6)+'" y="'+(y+4)+'" font-size="10" fill="var(--cds-chart-muted)">'+(M[1]*k/4*100).toFixed(0)+'%</text>';}
+  const step=Math.max(1,Math.ceil(n/7));
+  for(let i=0;i<n;i+=step)g+='<text x="'+X(i)+'" y="'+(H-6)+'" text-anchor="middle" font-size="10" fill="var(--cds-chart-muted)">'+labels[i]+'</text>';
+  const bars=series.filter(s=>s.type==='bar'),lines=series.filter(s=>s.type==='line');
+  bars.forEach(s=>{const bw=Math.max(1,Math.min(18,iw/n*0.7));
+    s.v.forEach((v,i)=>{if(v==null)return;const y=Y(s.axis,Math.max(0,v));
+      g+='<rect x="'+(X(i)-bw/2)+'" y="'+y+'" width="'+bw+'" height="'+Math.max(0,T+ih-y)+'" fill="'+s.c+'" opacity=".55"><title>'+labels[i]+' · '+s.n+': '+(s.fmt(v))+'</title></rect>'})});
+  lines.forEach(s=>{let d='',pen=false;s.v.forEach((v,i)=>{if(v==null||!isFinite(v)){pen=false;return}d+=(pen?'L':'M')+X(i).toFixed(1)+','+Y(s.axis,v).toFixed(1)+' ';pen=true});
+    g+='<path d="'+d+'" fill="none" stroke="'+s.c+'" stroke-width="2" stroke-linejoin="round"/>'});
+  const leg=series.map(s=>'<span style="display:inline-flex;align-items:center;gap:6px"><i class="rep-sw" style="background:'+s.c+'"></i>'+s.n+(s.axis===1?' (trục phải)':'')+'</span>').join('');
+  return '<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" style="display:block">'+g+'</svg><div class="cap" style="display:flex;gap:14px;flex-wrap:wrap;margin:6px 0 0">'+leg+'</div>';
+}
+function render(){
+  const main=document.getElementById('main');
+  const R=BMS.rows[BMS.brand];
+  if(!R||!R.length){main.innerHTML='<div class="pend">Chưa có dữ liệu cho brand này.</div>';return}
+  const yr=BMS.year;
+  const years=[...new Set(R.map(r=>r.d.slice(0,4)))].sort();
+  const lastD=R[R.length-1].d;
+  const opt=(v,l,cur)=>'<option value="'+v+'"'+(v===cur?' selected':'')+'>'+l+'</option>';
+  const seg=(sid,cur,kind)=>'<div class="seg" role="group">'+MODES.map(([v,l])=>'<button type="button" data-bms="'+sid+'|mode|'+v+'" aria-pressed="'+(cur.mode===v)+'">So sánh theo '+l+'</button>').join('')+'</div>';
+  const wseg=(sid,cur)=>'<div class="seg" role="group" style="margin-left:8px"><button type="button" data-bms="'+sid+'|wt|wm" aria-pressed="'+(cur.wt==='wm')+'">Tuần của tháng</button><button type="button" data-bms="'+sid+'|wt|wy" aria-pressed="'+(cur.wt==='wy')+'">Tuần của năm</button></div>';
+  const filters='<div class="rep-filters">'+
+    '<div class="rep-fg"><label for="bmBrand">Brand</label><select class="rep-sel" id="bmBrand" data-bms-sel="brand">'+
+      Object.entries(BRANDS).map(([v,l])=>opt(v,l,BMS.brand)).join('')+'</select></div>'+
+    '<div class="rep-fg"><label for="bmYear">Năm</label><select class="rep-sel" id="bmYear" data-bms-sel="year" style="min-width:120px">'+
+      opt('all','Tất cả',yr)+years.map(y=>opt(y,y,yr)).join('')+'</select></div></div>';
+  /* ---- Section 1: bảng tổng quan theo thời gian tăng dần ---- */
+  const all1=aggregate(R,BMS.s1.mode);
+  const disp1=all1.filter(a=>yr==='all'||a.p.key.slice(0,4)===yr);
+  let t1='<div class="rep-tw"><table class="rep-table"><thead><tr><th rowspan="2">Kỳ</th>'+
+    MET.map(mt=>'<th colspan="'+(mt.t==='p'?2:3)+'" style="text-align:center">'+mt.l+'</th>').join('')+
+    '</tr><tr>'+MET.map(mt=>'<th>Giá trị</th>'+(mt.t==='p'?'<th>Δ pp</th>':'<th>Δ</th><th>Δ%</th>')).join('')+'</tr></thead><tbody>';
+  disp1.forEach(a=>{
+    t1+='<tr><td>'+labelOf(a,BMS.s1.mode,BMS.s1.wt,false)+'</td>';
+    MET.forEach(mt=>{t1+=valCell(mt,a.m[mt.k]);t1+=a.prev?dCell(mt,a.m[mt.k],a.prev[mt.k],mt.good):(mt.t==='p'?'<td>—</td>':'<td>—</td><td>—</td>')});
+    t1+='</tr>';
+  });
+  t1+='</tbody></table></div>';
+  /* ---- Section 2: 4 biểu đồ chi tiết ---- */
+  const all2=aggregate(R,BMS.s2.mode);
+  const disp2=all2.filter(a=>yr==='all'||a.p.key.slice(0,4)===yr);
+  const labs=disp2.map(a=>labelOf(a,BMS.s2.mode,BMS.s2.wt,true));
+  const col=(k)=>disp2.map(a=>a.m[k]);
+  const ch=(title,cap,series)=>'<div class="rep-card"><h3>'+title+'</h3><div class="cap">'+cap+'</div>'+svgChart(labs,series)+'</div>';
+  const c1=ch('Doanh thu & Doanh thu Organic','Cột: doanh thu · Đường: Organic',[
+    {n:'Doanh thu',type:'bar',c:'#72c395',axis:0,v:col('rev'),fmt:v=>fM(v)},
+    {n:'Doanh thu Organic',type:'line',c:'#c2741f',axis:0,v:col('org'),fmt:v=>fM(v)}]);
+  const c2=ch('Đơn hàng & Units','Cột: đơn hàng · Đường: units',[
+    {n:'Đơn hàng',type:'bar',c:'#6a5acd',axis:0,v:col('orders'),fmt:v=>fN(v)},
+    {n:'Units',type:'line',c:'#1c7ed6',axis:0,v:col('units'),fmt:v=>fN(v)}]);
+  const c3=ch('Chi phí quảng cáo & TACOS','Cột: chi phí QC · Đường: TACOS (trục phải)',[
+    {n:'Chi phí quảng cáo',type:'bar',c:'#e8590c',axis:0,v:col('spend'),fmt:v=>fM(v)},
+    {n:'TACOS',type:'line',c:'#1d7f4e',axis:1,v:col('tacos'),fmt:v=>fP(v)}]);
+  const c4=ch('Impression & CTR','Cột: impression · Đường: CTR (trục phải)',[
+    {n:'Impression',type:'bar',c:'#1c7ed6',axis:0,v:col('impr'),fmt:v=>fN(v)},
+    {n:'CTR',type:'line',c:'#c2255c',axis:1,v:col('ctr'),fmt:v=>fP(v)}]);
+  main.innerHTML='<div class="rep">'+
+    '<div class="rep-head"><div class="rep-title">Other Brands\' Benchmarks</div></div>'+
+    '<div class="rep-take">Brand: '+BRANDS[BMS.brand]+' · Số liệu tổng toàn store theo ngày, dữ liệu đến '+lastD.split('-').reverse().join('/')+'. Doanh thu Organic = Doanh thu − Ads sales; TACOS = chi phí QC / doanh thu; ACOS = chi phí QC / Ads sales.</div>'+
+    filters+
+    '<h2 class="rep-h2">Xu hướng tổng quan trong kỳ</h2>'+
+    '<div class="rep-filters" style="position:static;border:0;padding:0;margin:0 0 10px">'+seg('s1',BMS.s1)+(BMS.s1.mode==='week'?wseg('s1',BMS.s1):'')+'</div>'+
+    t1+
+    '<div class="rep-note">Δ là chênh lệch so với kỳ liền trước; Δ% tính trên giá trị kỳ liền trước; chỉ số tỷ lệ hiển thị Δ theo điểm phần trăm (pp). Màu xanh: tốt hơn kỳ trước; đỏ: xấu hơn.</div>'+
+    '<h2 class="rep-h2">Xu hướng chi tiết trong kỳ</h2>'+
+    '<div class="rep-filters" style="position:static;border:0;padding:0;margin:0 0 10px">'+seg('s2',BMS.s2)+(BMS.s2.mode==='week'?wseg('s2',BMS.s2):'')+'</div>'+
+    '<div class="rep-grid2">'+c1+c2+c3+c4+'</div>'+
+    '<div class="rep-src">Nguồn: Sales_Daily, PPC_SP, PPC_SB, PPC_SD (MBB_Project_Dashboard_v.2.0 / Coolmate_Project_Dashboard_2025). Ads sales: SP 7 ngày, SB và SD 14 ngày.</div>'+
+    '</div>';
+}
+let bound=false;
+function bind(){
+  if(bound)return;bound=true;
+  const main=document.getElementById('main');
+  main.addEventListener('click',e=>{
+    const b=e.target.closest('[data-bms]');if(!b)return;
+    const [sid,kind,val]=b.dataset.bms.split('|');
+    BMS[sid][kind]=val;render();
+  });
+  main.addEventListener('change',e=>{
+    const s=e.target.closest('[data-bms-sel]');if(!s)return;
+    if(s.dataset.bmsSel==='brand')BMS.brand=s.value;else BMS.year=s.value;
+    render();
+  });
+}
+window.showBM=async function(){
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t==='bm'));
+  const main=document.getElementById('main');
+  if(!BMS.ds){
+    main.innerHTML='<div class="pend">Đang tải dữ liệu Benchmark…</div>';
+    try{const e=await get('data-bm.enc');BMS.ds=e?await dec(e,window._PW):null}catch(x){BMS.ds=null}
+    if(!BMS.ds){main.innerHTML='<div class="pend">Chưa có dữ liệu Benchmark.</div>';return}
+    for(const b of Object.keys(BRANDS)){
+      BMS.rows[b]=(BMS.ds.brands[b]||[]).map(r=>{const o={d:r[0]};COLS.forEach((c,i)=>o[c]=+r[i+1]||0);return o});
+    }
+  }
+  main.innerHTML='';
+  bind();render();
+};
+})();
 </script></body></html>
