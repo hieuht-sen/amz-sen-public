@@ -407,7 +407,7 @@ function render(){
     '<div class="rep-filters" style="position:static;border:0;padding:0;margin:0 0 10px">'+seg('s2',BMS.s2)+(BMS.s2.mode==='week'?wseg('s2',BMS.s2):'')+'</div>'+
     '<div class="rep-grid2">'+card(1,'Doanh thu và TACOS')+card(2,'Đơn hàng và Units')+card(3,'Hiệu suất quảng cáo và chuyển đổi')+card(4,'Impression và CPC')+'</div>'+
     '<div class="rep-src">Nguồn: Sales_Daily, PPC_SP, PPC_SB, PPC_SD. Ads sales: SP 7 ngày, SB và SD 14 ngày.</div>'+
-    '<h2 class="rep-h2">Xu hướng chi tiết theo giờ</h2>'+hrHTML()+
+    (BMS.brand==='senotori'?'<h2 class="rep-h2">Xu hướng chi tiết theo giờ</h2>'+hrHTML():'')+
     '</div>';
   drawCharts();hrInit();
 }
@@ -467,13 +467,11 @@ function bind(){
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.querySelector('.bm-card.bm-zoomed'))closeZoom()});
 }
 /* ===== Section: Xu hướng chi tiết theo giờ (dữ liệu: data-bm.enc → khóa hourly) ===== */
-const HRP=[['7','7 ngày'],['14','14 ngày'],['all','Tất cả']];
 const HR_MN=['Tháng 1','Tháng 2','Tháng 3','Tháng 4','Tháng 5','Tháng 6','Tháng 7','Tháng 8','Tháng 9','Tháng 10','Tháng 11','Tháng 12'];
-const HR={range:'7',from:0,to:0,cmp:{y:false,w:false},P:null,docBound:false};
+const HR={from:null,to:null,cmp:{y:true,w:true},P:null,docBound:false};
 const hrH=()=>BMS.ds&&BMS.ds.hourly&&BMS.ds.hourly.days?BMS.ds.hourly:null;
 const hrSel=()=>{const h=hrH();return h?Object.keys(h.days).filter(d=>d>=h.from).sort():[]};
-const hrPre=(r,n)=>r==='all'?[0,Math.max(0,n-1)]:[Math.max(0,n-(+r)),Math.max(0,n-1)];
-const hrIdx=sel=>{const n=sel.length;if(HR.range==='custom')return [Math.min(HR.from,n-1),Math.min(HR.to,n-1)];return hrPre(HR.range,n)};
+const hrIdx=sel=>{const n=sel.length;if(HR.from==null)return [n-1,n-1];return [Math.min(HR.from,n-1),Math.min(HR.to,n-1)]};
 const hrDt=iso=>{const [y,m,d]=iso.split('-');return d+'/'+m+'/'+y};
 const hrLab=h=>h===0?'12AM':h<12?h+'AM':h===12?'12PM':(h-12)+'PM';
 const hrShift=(iso,n)=>{const d=new Date(iso+'T00:00:00Z');d.setUTCDate(d.getUTCDate()-n);return ymd(d)};
@@ -484,9 +482,8 @@ function hrSeries(sel,a,b,shift){
 function hrHTML(){
   if(!hrH())return '<div class="rep-note">Chưa có dữ liệu theo giờ.</div>';
   return '<div class="hr-bar" id="bmHr"><div class="hr-fg"><label>Time range</label><div class="hr-seg"><button type="button" class="hr-chip" id="hrChip"></button></div>'+
-    '<div class="hr-pop" id="hrPop" hidden><div class="hr-pl" id="hrPl"></div><div class="hr-pr"><div class="hr-cals" id="hrCals"></div>'+
+    '<div class="hr-pop" id="hrPop" hidden><div class="hr-pr"><div class="hr-cals" id="hrCals"></div>'+
     '<div class="hr-pf"><span id="hrHint"></span><span><button type="button" id="hrCancel">Hủy</button><button type="button" id="hrSave" class="pri">Lưu</button></span></div></div></div></div></div>'+
-    '<div class="rep-take" id="hrMeta" style="margin-bottom:10px"></div>'+
     '<div class="rep-card"><h3>Units ordered theo giờ</h3><div class="cap">Khoảng nhiều ngày hiển thị trung bình mỗi ngày theo từng giờ. Tích Yesterday hoặc Same day last week để so sánh với cùng khoảng lùi 1 ngày hoặc 7 ngày.</div>'+
     '<div class="hr-box"><canvas id="hrCv"></canvas></div><div class="hr-leg" id="hrLeg"></div></div>'+
     '<div class="rep-src">Nguồn: Amazon Selling Partner (sales_getOrderMetrics, granularity Hour), múi giờ PST (VN = PST + 15 giờ). Giờ chưa kết thúc để trống.</div>';
@@ -496,12 +493,10 @@ function hrChartDraw(){
   const sel=hrSel();if(!sel.length)return;
   const [a,b]=hrIdx(sel),multi=b>a;
   if(CH.hr){try{CH.hr.destroy()}catch(e){}CH.hr=null}
-  document.getElementById('hrChip').textContent=(HR.range==='custom'?'Tùy chọn':HRP.find(p=>p[0]===HR.range)[1])+' · '+hrDt(sel[a]).slice(0,5)+' – '+hrDt(sel[b]).slice(0,5);
+  document.getElementById('hrChip').textContent=multi?hrDt(sel[a]).slice(0,5)+' – '+hrDt(sel[b]).slice(0,5):hrDt(sel[a]);
   const S0=hrSeries(sel,a,b,0),S1=hrSeries(sel,a,b,1),S7=hrSeries(sel,a,b,7);
   const lastHr=arr=>{let k=-1;arr.forEach((v,i)=>{if(v!=null)k=i});return k};
   const lab0=multi?hrDt(sel[a]).slice(0,5)+' – '+hrDt(sel[b]).slice(0,5)+' (TB/ngày)':hrDt(sel[a]);
-  const L=sel[sel.length-1],lu=h.days[L].u,lh=lu.reduce((p,v,i)=>v!=null?i:p,-1);
-  document.getElementById('hrMeta').textContent='Brand: Senotori · Units ordered theo giờ (PST) · Dữ liệu đến '+hrDt(L)+(lh<23?' (hết giờ '+hrLab(lh)+')':'')+'.';
   const defs=[['',lab0,CL.good,S0,false],['y','Yesterday',CL.amb,S1,true],['w','Same day last week','#8C7AB8',S7,true]];
   const ds=defs.filter(d=>d[0]===''||HR.cmp[d[0]]).map(d=>({label:d[1],data:d[3],borderColor:d[2],backgroundColor:d[2],borderWidth:2,pointRadius:2,tension:.25,spanGaps:false}));
   CH.hr=new Chart(cv,{type:'line',data:{labels:Array.from({length:24},(_,i)=>hrLab(i)),datasets:ds},options:{
@@ -516,7 +511,6 @@ function hrChartDraw(){
 }
 function hrPopDraw(){
   const sel=hrSel(),P=HR.P;
-  document.getElementById('hrPl').innerHTML=HRP.concat([['custom','Tùy chọn']]).map(p=>'<button type="button" data-hr-r="'+p[0]+'" class="'+(P.r===p[0]?'on':'')+'">'+p[1]+'</button>').join('');
   const cal=(y,m,first,last)=>{
     const dow=new Date(Date.UTC(y,m,1)).getUTCDay(),dim=new Date(Date.UTC(y,m+1,0)).getUTCDate();
     let h='<div class="hr-cal"><div class="h">'+(first?'<button type="button" data-hr-n="-1">‹</button>':'<span></span>')+'<span>'+HR_MN[m]+' '+y+'</span>'+(last?'<button type="button" data-hr-n="1">›</button>':'<span></span>')+'</div><div class="hr-g">'+['CN','T2','T3','T4','T5','T6','T7'].map(x=>'<div class="w">'+x+'</div>').join('');
@@ -533,14 +527,13 @@ function hrClose(){const p=document.getElementById('hrPop'),c=document.getElemen
 function hrInit(){
   if(!hrH()||!document.getElementById('hrChip'))return;
   const chip=document.getElementById('hrChip'),pop=document.getElementById('hrPop');
-  chip.onclick=e=>{e.stopPropagation();if(pop.hidden){const sel=hrSel(),[a,b]=hrIdx(sel);HR.P={r:HR.range,f:a,t:b,anchor:null,y:0,m:0};
+  chip.onclick=e=>{e.stopPropagation();if(pop.hidden){const sel=hrSel(),[a,b]=hrIdx(sel);HR.P={f:a,t:b,anchor:null,y:0,m:0};
     const d=new Date(sel[b]+'T00:00:00Z');d.setUTCMonth(d.getUTCMonth()-1);HR.P.y=d.getUTCFullYear();HR.P.m=d.getUTCMonth();hrPopDraw();pop.hidden=false;chip.classList.add('on')}else hrClose()};
   pop.onclick=e=>{e.stopPropagation();const t=e.target,P=HR.P;
-    if(t.dataset.hrR){P.r=t.dataset.hrR;if(P.r!=='custom'){[P.f,P.t]=hrPre(P.r,hrSel().length)}P.anchor=null;hrPopDraw()}
-    else if(t.dataset.hrN){P.m+=+t.dataset.hrN;if(P.m<0){P.m=11;P.y--}if(P.m>11){P.m=0;P.y++}hrPopDraw()}
-    else if(t.dataset.hrI!==undefined){const i=+t.dataset.hrI;P.r='custom';if(P.anchor===null){P.anchor=i;P.f=P.t=i}else{P.f=Math.min(P.anchor,i);P.t=Math.max(P.anchor,i);P.anchor=null}hrPopDraw()}};
+    if(t.dataset.hrN){P.m+=+t.dataset.hrN;if(P.m<0){P.m=11;P.y--}if(P.m>11){P.m=0;P.y++}hrPopDraw()}
+    else if(t.dataset.hrI!==undefined){const i=+t.dataset.hrI;if(P.anchor===null){P.anchor=i;P.f=P.t=i}else{P.f=Math.min(P.anchor,i);P.t=Math.max(P.anchor,i);P.anchor=null}hrPopDraw()}};
   document.getElementById('hrCancel').onclick=hrClose;
-  document.getElementById('hrSave').onclick=()=>{const P=HR.P;HR.range=P.r;HR.from=P.f;HR.to=P.t;hrClose();hrChartDraw()};
+  document.getElementById('hrSave').onclick=()=>{const P=HR.P;HR.from=P.f;HR.to=P.t;hrClose();hrChartDraw()};
   document.getElementById('hrLeg').onchange=e=>{const k=e.target.dataset.hrCk;if(k){HR.cmp[k]=e.target.checked;hrChartDraw()}};
   if(!HR.docBound){HR.docBound=true;document.addEventListener('click',e=>{const p=document.getElementById('hrPop');if(p&&!p.hidden&&!p.contains(e.target))hrClose()})}
   hrChartDraw();
