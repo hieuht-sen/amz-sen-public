@@ -111,6 +111,40 @@ main{padding:20px 28px 40px}.pend{background:#fff;border:1px dashed var(--color-
 #ovRoot .fg:has(#selCmp)>label{display:flex;flex-direction:column;gap:4px;line-height:16px}
 #ovRoot .fg:has(#selCmp)>label>div{height:40px}
 #ovRoot .fg>label,#ovRoot .lbl{line-height:16px}
+.rep .hr-bar{display:flex;gap:10px 18px;align-items:flex-end;margin:0 0 10px;flex-wrap:wrap}
+.rep .hr-fg{display:flex;flex-direction:column;gap:4px;position:relative}
+.rep .hr-fg>label{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#6b7785;font-weight:600}
+.rep .hr-seg{display:flex;border:1px solid #cfd7de;border-radius:8px;overflow:hidden;background:#fff}
+.rep .hr-chip{font:inherit;font-size:13px;border:0;background:transparent;color:#1f2a33;padding:6px 12px;cursor:pointer;white-space:nowrap}
+.rep .hr-chip:hover{background:#f1f6f3}
+.rep .hr-chip.on{background:#2F8F63;color:#fff;font-weight:600}
+.rep .hr-pop{position:absolute;top:100%;left:0;margin-top:6px;z-index:40;display:flex;background:#fff;border:1px solid #cfd7de;border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,.16);overflow:hidden}
+.rep .hr-pop[hidden]{display:none}
+.rep .hr-pl{display:flex;flex-direction:column;border-right:1px solid #e3e8ec;min-width:140px;padding:6px 0}
+.rep .hr-pl button{border:0;background:none;font:inherit;font-size:13px;text-align:left;padding:8px 16px;cursor:pointer}
+.rep .hr-pl button:hover{background:#f1f6f3}
+.rep .hr-pl button.on{background:#dcefe5;font-weight:600}
+.rep .hr-pr{padding:12px 14px}
+.rep .hr-cals{display:flex;gap:22px}
+.rep .hr-cal{width:224px}
+.rep .hr-cal .h{display:flex;align-items:center;justify-content:space-between;font-weight:600;font-size:13px;margin-bottom:6px;min-height:24px}
+.rep .hr-cal .h button{border:0;background:none;cursor:pointer;font-size:16px;padding:0 8px}
+.rep .hr-g{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center;font-size:12px}
+.rep .hr-g .w{color:#6b7785;font-size:11px;padding:3px 0}
+.rep .hr-g .d{padding:6px 0;border-radius:6px;cursor:pointer}
+.rep .hr-g .d.off{color:#c2c9d0;cursor:default}
+.rep .hr-g .d.in{background:#dcefe5}
+.rep .hr-g .d.edge{background:#2F8F63;color:#fff;font-weight:600}
+.rep .hr-pf{display:flex;justify-content:flex-end;align-items:center;margin-top:10px;font-size:12px;color:#6b7785;gap:16px}
+.rep .hr-pf button{font:inherit;font-size:13px;border:0;background:none;color:#1d5c40;cursor:pointer;padding:6px 12px;border-radius:999px}
+.rep .hr-pf button.pri{background:#2F8F63;color:#fff;margin-left:6px}
+.rep .hr-box{position:relative;height:300px}
+.rep .hr-leg{display:flex;flex-wrap:wrap;gap:10px 26px;align-items:flex-start;margin-top:12px;padding-top:10px;border-top:1px dashed var(--color-border-line)}
+.rep .hr-li{display:flex;align-items:flex-start;gap:7px;font-size:12.5px;cursor:pointer;line-height:1.4}
+.rep .hr-li.fix{cursor:default}
+.rep .hr-li input{margin:2px 0 0}
+.rep .hr-sw{width:10px;height:10px;border-radius:50%;margin-top:4px;flex:none}
+.rep .hr-li .hr-t{color:var(--color-fg-muted);font-size:12px}
 </style></head><body>
 <div class="gate" id="gate"><div style="font-size:30px">🔒</div><h1>[AMZ] SEN | Báo cáo dự án</h1><input id="gp" type="password" placeholder="Nhập mật khẩu…" autocomplete="off"><button id="gb">Mở báo cáo</button><div class="e" id="ge"></div></div>
 <div id="app" hidden><header class="top"><h1>[AMZ] SEN | Báo cáo dự án</h1><div class="s" id="sub"></div></header><nav class="tabs" id="tabs"></nav><main id="main"></main></div>
@@ -373,8 +407,9 @@ function render(){
     '<div class="rep-filters" style="position:static;border:0;padding:0;margin:0 0 10px">'+seg('s2',BMS.s2)+(BMS.s2.mode==='week'?wseg('s2',BMS.s2):'')+'</div>'+
     '<div class="rep-grid2">'+card(1,'Doanh thu và TACOS')+card(2,'Đơn hàng và Units')+card(3,'Hiệu suất quảng cáo và chuyển đổi')+card(4,'Impression và CPC')+'</div>'+
     '<div class="rep-src">Nguồn: Sales_Daily, PPC_SP, PPC_SB, PPC_SD. Ads sales: SP 7 ngày, SB và SD 14 ngày.</div>'+
+    '<h2 class="rep-h2">Xu hướng chi tiết theo giờ</h2>'+hrHTML()+
     '</div>';
-  drawCharts();
+  drawCharts();hrInit();
 }
 
 function closeZoom(){
@@ -430,6 +465,85 @@ function bind(){
     const sl=e.target.closest('.bmz-sl');if(sl&&(e.target.classList.contains('bmz-lo')||e.target.classList.contains('bmz-hi')))onSlide(sl);
   });
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.querySelector('.bm-card.bm-zoomed'))closeZoom()});
+}
+/* ===== Section: Xu hướng chi tiết theo giờ (dữ liệu: data-bm.enc → khóa hourly) ===== */
+const HRP=[['7','7 ngày'],['14','14 ngày'],['all','Tất cả']];
+const HR_MN=['Tháng 1','Tháng 2','Tháng 3','Tháng 4','Tháng 5','Tháng 6','Tháng 7','Tháng 8','Tháng 9','Tháng 10','Tháng 11','Tháng 12'];
+const HR={range:'7',from:0,to:0,cmp:{y:false,w:false},P:null,docBound:false};
+const hrH=()=>BMS.ds&&BMS.ds.hourly&&BMS.ds.hourly.days?BMS.ds.hourly:null;
+const hrSel=()=>{const h=hrH();return h?Object.keys(h.days).filter(d=>d>=h.from).sort():[]};
+const hrPre=(r,n)=>r==='all'?[0,Math.max(0,n-1)]:[Math.max(0,n-(+r)),Math.max(0,n-1)];
+const hrIdx=sel=>{const n=sel.length;if(HR.range==='custom')return [Math.min(HR.from,n-1),Math.min(HR.to,n-1)];return hrPre(HR.range,n)};
+const hrDt=iso=>{const [y,m,d]=iso.split('-');return d+'/'+m+'/'+y};
+const hrLab=h=>h===0?'12AM':h<12?h+'AM':h===12?'12PM':(h-12)+'PM';
+const hrShift=(iso,n)=>{const d=new Date(iso+'T00:00:00Z');d.setUTCDate(d.getUTCDate()-n);return ymd(d)};
+function hrSeries(sel,a,b,shift){
+  const h=hrH(),out=[];
+  for(let hr=0;hr<24;hr++){let s=0,c=0;for(let i=a;i<=b;i++){const row=h.days[hrShift(sel[i],shift)];const v=row?row.u[hr]:null;if(v!=null){s+=v;c++}}out.push(c?s/c:null)}
+  return out}
+function hrHTML(){
+  if(!hrH())return '<div class="rep-note">Chưa có dữ liệu theo giờ.</div>';
+  return '<div class="hr-bar" id="bmHr"><div class="hr-fg"><label>Time range</label><div class="hr-seg"><button type="button" class="hr-chip" id="hrChip"></button></div>'+
+    '<div class="hr-pop" id="hrPop" hidden><div class="hr-pl" id="hrPl"></div><div class="hr-pr"><div class="hr-cals" id="hrCals"></div>'+
+    '<div class="hr-pf"><span id="hrHint"></span><span><button type="button" id="hrCancel">Hủy</button><button type="button" id="hrSave" class="pri">Lưu</button></span></div></div></div></div></div>'+
+    '<div class="rep-take" id="hrMeta" style="margin-bottom:10px"></div>'+
+    '<div class="rep-card"><h3>Units ordered theo giờ</h3><div class="cap">Khoảng nhiều ngày hiển thị trung bình mỗi ngày theo từng giờ. Tích Yesterday hoặc Same day last week để so sánh với cùng khoảng lùi 1 ngày hoặc 7 ngày.</div>'+
+    '<div class="hr-box"><canvas id="hrCv"></canvas></div><div class="hr-leg" id="hrLeg"></div></div>'+
+    '<div class="rep-src">Nguồn: Amazon Selling Partner (sales_getOrderMetrics, granularity Hour), múi giờ PST (VN = PST + 15 giờ). Giờ chưa kết thúc để trống.</div>';
+}
+function hrChartDraw(){
+  const h=hrH(),cv=document.getElementById('hrCv');if(!h||!cv)return;
+  const sel=hrSel();if(!sel.length)return;
+  const [a,b]=hrIdx(sel),multi=b>a;
+  if(CH.hr){try{CH.hr.destroy()}catch(e){}CH.hr=null}
+  document.getElementById('hrChip').textContent=(HR.range==='custom'?'Tùy chọn':HRP.find(p=>p[0]===HR.range)[1])+' · '+hrDt(sel[a]).slice(0,5)+' – '+hrDt(sel[b]).slice(0,5);
+  const S0=hrSeries(sel,a,b,0),S1=hrSeries(sel,a,b,1),S7=hrSeries(sel,a,b,7);
+  const lastHr=arr=>{let k=-1;arr.forEach((v,i)=>{if(v!=null)k=i});return k};
+  const lab0=multi?hrDt(sel[a]).slice(0,5)+' – '+hrDt(sel[b]).slice(0,5)+' (TB/ngày)':hrDt(sel[a]);
+  const L=sel[sel.length-1],lu=h.days[L].u,lh=lu.reduce((p,v,i)=>v!=null?i:p,-1);
+  document.getElementById('hrMeta').textContent='Brand: Senotori · Units ordered theo giờ (PST) · Dữ liệu đến '+hrDt(L)+(lh<23?' (hết giờ '+hrLab(lh)+')':'')+'.';
+  const defs=[['',lab0,CL.good,S0,false],['y','Yesterday',CL.amb,S1,true],['w','Same day last week','#8C7AB8',S7,true]];
+  const ds=defs.filter(d=>d[0]===''||HR.cmp[d[0]]).map(d=>({label:d[1],data:d[3],borderColor:d[2],backgroundColor:d[2],borderWidth:2,pointRadius:2,tension:.25,spanGaps:false}));
+  CH.hr=new Chart(cv,{type:'line',data:{labels:Array.from({length:24},(_,i)=>hrLab(i)),datasets:ds},options:{
+    responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:'index',intersect:false},
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.dataset.label+': '+(c.parsed.y==null?'—':fN(c.parsed.y,Number.isInteger(c.parsed.y)?0:1))}}},
+    scales:{x:{ticks:{color:CL.mut,maxRotation:0,autoSkip:true,font:{size:10.5}},grid:{display:false},border:{color:CL.line}},
+      y:{beginAtZero:true,title:{display:true,text:'Units ordered',color:CL.mut,font:{size:10.5}},ticks:{color:CL.mut,font:{size:10.5},callback:AXF.n},grid:{color:CL.line},border:{display:false}}}}});
+  const item=d=>{const arr=d[3],has=arr.some(v=>v!=null),tot=arr.reduce((p,v)=>p+(v||0),0),k=lastHr(arr);
+    const t=has?fN(tot,Number.isInteger(tot)?0:1)+' units'+(multi?'/ngày':'')+(k<23?' · đến hết giờ '+hrLab(k):''):'Chưa có dữ liệu';
+    return '<label class="hr-li'+(d[4]?'':' fix')+'"><span class="hr-sw" style="background:'+d[2]+'"></span>'+(d[4]?'<input type="checkbox" data-hr-ck="'+d[0]+'"'+(HR.cmp[d[0]]?' checked':'')+'>':'')+'<span><b>'+d[1]+'</b><br><span class="hr-t">'+t+'</span></span></label>'};
+  document.getElementById('hrLeg').innerHTML=defs.map(item).join('');
+}
+function hrPopDraw(){
+  const sel=hrSel(),P=HR.P;
+  document.getElementById('hrPl').innerHTML=HRP.concat([['custom','Tùy chọn']]).map(p=>'<button type="button" data-hr-r="'+p[0]+'" class="'+(P.r===p[0]?'on':'')+'">'+p[1]+'</button>').join('');
+  const cal=(y,m,first,last)=>{
+    const dow=new Date(Date.UTC(y,m,1)).getUTCDay(),dim=new Date(Date.UTC(y,m+1,0)).getUTCDate();
+    let h='<div class="hr-cal"><div class="h">'+(first?'<button type="button" data-hr-n="-1">‹</button>':'<span></span>')+'<span>'+HR_MN[m]+' '+y+'</span>'+(last?'<button type="button" data-hr-n="1">›</button>':'<span></span>')+'</div><div class="hr-g">'+['CN','T2','T3','T4','T5','T6','T7'].map(x=>'<div class="w">'+x+'</div>').join('');
+    for(let i=0;i<dow;i++)h+='<div></div>';
+    for(let d=1;d<=dim;d++){const iso=y+'-'+pad(m+1)+'-'+pad(d);const ix=sel.indexOf(iso);
+      let c='d';if(ix<0)c+=' off';else if(ix===P.f||ix===P.t)c+=' edge';else if(ix>P.f&&ix<P.t)c+=' in';
+      h+='<div class="'+c+'"'+(ix>=0?' data-hr-i="'+ix+'"':'')+'>'+d+'</div>'}
+    return h+'</div></div>'};
+  let y2=P.y,m2=P.m+1;if(m2>11){m2=0;y2++}
+  document.getElementById('hrCals').innerHTML=cal(P.y,P.m,true,false)+cal(y2,m2,false,true);
+  document.getElementById('hrHint').textContent='';
+}
+function hrClose(){const p=document.getElementById('hrPop'),c=document.getElementById('hrChip');if(p)p.hidden=true;if(c)c.classList.remove('on')}
+function hrInit(){
+  if(!hrH()||!document.getElementById('hrChip'))return;
+  const chip=document.getElementById('hrChip'),pop=document.getElementById('hrPop');
+  chip.onclick=e=>{e.stopPropagation();if(pop.hidden){const sel=hrSel(),[a,b]=hrIdx(sel);HR.P={r:HR.range,f:a,t:b,anchor:null,y:0,m:0};
+    const d=new Date(sel[b]+'T00:00:00Z');d.setUTCMonth(d.getUTCMonth()-1);HR.P.y=d.getUTCFullYear();HR.P.m=d.getUTCMonth();hrPopDraw();pop.hidden=false;chip.classList.add('on')}else hrClose()};
+  pop.onclick=e=>{e.stopPropagation();const t=e.target,P=HR.P;
+    if(t.dataset.hrR){P.r=t.dataset.hrR;if(P.r!=='custom'){[P.f,P.t]=hrPre(P.r,hrSel().length)}P.anchor=null;hrPopDraw()}
+    else if(t.dataset.hrN){P.m+=+t.dataset.hrN;if(P.m<0){P.m=11;P.y--}if(P.m>11){P.m=0;P.y++}hrPopDraw()}
+    else if(t.dataset.hrI!==undefined){const i=+t.dataset.hrI;P.r='custom';if(P.anchor===null){P.anchor=i;P.f=P.t=i}else{P.f=Math.min(P.anchor,i);P.t=Math.max(P.anchor,i);P.anchor=null}hrPopDraw()}};
+  document.getElementById('hrCancel').onclick=hrClose;
+  document.getElementById('hrSave').onclick=()=>{const P=HR.P;HR.range=P.r;HR.from=P.f;HR.to=P.t;hrClose();hrChartDraw()};
+  document.getElementById('hrLeg').onchange=e=>{const k=e.target.dataset.hrCk;if(k){HR.cmp[k]=e.target.checked;hrChartDraw()}};
+  if(!HR.docBound){HR.docBound=true;document.addEventListener('click',e=>{const p=document.getElementById('hrPop');if(p&&!p.hidden&&!p.contains(e.target))hrClose()})}
+  hrChartDraw();
 }
 window.showBM=async function(){
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t==='bm'));
