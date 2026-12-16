@@ -112,7 +112,7 @@ main{padding:20px 28px 40px}.pend{background:#fff;border:1px dashed var(--color-
 #ovRoot .fg:has(#selCmp)>label>div{height:40px}
 #ovRoot .fg>label,#ovRoot .lbl{line-height:16px}
 .rep .hr-bar{display:flex;gap:10px 18px;align-items:flex-end;margin:0 0 10px;flex-wrap:wrap}
-.rep .hr-fg{display:flex;flex-direction:column;gap:4px;position:relative}
+.rep .hr-fg{display:flex;flex-direction:row;align-items:center;gap:10px;position:relative}
 .rep .hr-fg>label{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#6b7785;font-weight:600}
 .rep .hr-seg{display:flex;border:1px solid #cfd7de;border-radius:8px;overflow:hidden;background:#fff}
 .rep .hr-chip{font:inherit;font-size:13px;border:0;background:transparent;color:#1f2a33;padding:6px 12px;cursor:pointer;white-space:nowrap}
@@ -486,7 +486,7 @@ function hrHTML(){
     '<div class="hr-pf"><span id="hrHint"></span><span><button type="button" id="hrCancel">Hủy</button><button type="button" id="hrSave" class="pri">Lưu</button></span></div></div></div></div></div>'+
     '<div class="rep-card"><h3>Units ordered theo giờ</h3><div class="cap">Khoảng nhiều ngày hiển thị trung bình mỗi ngày theo từng giờ. Tích Yesterday hoặc Same day last week để so sánh với cùng khoảng lùi 1 ngày hoặc 7 ngày.</div>'+
     '<div class="hr-box"><canvas id="hrCv"></canvas></div><div class="hr-leg" id="hrLeg"></div></div>'+
-    '<div class="rep-src">Nguồn: Amazon Selling Partner (sales_getOrderMetrics, granularity Hour), múi giờ PST (VN = PST + 15 giờ). Giờ chưa kết thúc để trống.</div>';
+    '<div class="rep-src">Nguồn: Amazon Selling Partner (sales_getOrderMetrics, granularity Hour), giờ địa phương Pacific (PST mùa đông, PDT mùa hè; VN = PST + 15 giờ). Giờ chưa kết thúc để trống.</div>';
 }
 function hrChartDraw(){
   const h=hrH(),cv=document.getElementById('hrCv');if(!h||!cv)return;
