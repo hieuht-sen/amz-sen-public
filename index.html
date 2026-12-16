@@ -138,6 +138,13 @@ main{padding:20px 28px 40px}.pend{background:#fff;border:1px dashed var(--color-
 .rep .hr-pf{display:flex;justify-content:flex-end;align-items:center;margin-top:10px;font-size:12px;color:#6b7785;gap:16px}
 .rep .hr-pf button{font:inherit;font-size:13px;border:0;background:none;color:#1d5c40;cursor:pointer;padding:6px 12px;border-radius:999px}
 .rep .hr-pf button.pri{background:#2F8F63;color:#fff;margin-left:6px}
+.rep .hr-split{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+.rep .hr-split>.rep-card{min-width:0}
+.rep .hr-warn{background:#FFF6DB;border:1px solid #E8C96A;border-left:4px solid var(--color-warn);border-radius:10px;padding:14px 16px;color:#5C4A10;font-size:13px;line-height:1.55}
+.rep .hr-warn .hr-wt{font-weight:700;font-size:13.5px;margin-bottom:6px}
+.rep .hr-warn ul{margin:0;padding-left:18px}
+.rep .hr-warn li{margin:0 0 6px}
+@media(max-width:900px){.rep .hr-split{grid-template-columns:1fr}}
 .rep .hr-box{position:relative;height:300px}
 .rep .hr-leg{display:flex;flex-wrap:wrap;gap:10px 26px;align-items:flex-start;margin-top:12px;padding-top:10px;border-top:1px dashed var(--color-border-line)}
 .rep .hr-li{display:flex;align-items:flex-start;gap:7px;font-size:12.5px;cursor:pointer;line-height:1.4}
@@ -484,8 +491,13 @@ function hrHTML(){
   return '<div class="hr-bar" id="bmHr"><div class="hr-fg"><label>Time range</label><div class="hr-seg"><button type="button" class="hr-chip" id="hrChip"></button></div>'+
     '<div class="hr-pop" id="hrPop" hidden><div class="hr-pr"><div class="hr-cals" id="hrCals"></div>'+
     '<div class="hr-pf"><span id="hrHint"></span><span><button type="button" id="hrCancel">Hủy</button><button type="button" id="hrSave" class="pri">Lưu</button></span></div></div></div></div></div>'+
-    '<div class="rep-card"><h3>Units ordered theo giờ</h3><div class="cap">Khoảng nhiều ngày hiển thị trung bình mỗi ngày theo từng giờ. Tích Yesterday hoặc Same day last week để so sánh với cùng khoảng lùi 1 ngày hoặc 7 ngày.</div>'+
+    '<div class="hr-split"><div class="rep-card"><h3>Units ordered theo giờ</h3><div class="cap">Khoảng nhiều ngày hiển thị trung bình mỗi ngày theo từng giờ. Tích Yesterday hoặc Same day last week để so sánh với cùng khoảng lùi 1 ngày hoặc 7 ngày.</div>'+
     '<div class="hr-box"><canvas id="hrCv"></canvas></div><div class="hr-leg" id="hrLeg"></div></div>'+
+    '<div class="hr-warn"><div class="hr-wt">⚠ Lưu ý về giờ mùa hè (DST) của Mỹ</div><ul>'+
+    '<li>Giờ trên biểu đồ là giờ địa phương Pacific: PST vào mùa đông (VN = PST + 15 giờ) và PDT từ 8/3 đến 1/11 (VN = PDT + 14 giờ).</li>'+
+    '<li><b>8/3/2026 chỉ có 23 giờ:</b> lúc 2AM đồng hồ nhảy tiến lên 3AM, nên giờ 2AM của ngày này để trống.</li>'+
+    '<li><b>1/11/2026 có 25 giờ:</b> lúc 2AM đồng hồ lùi về 1AM, nên giờ 1AM xảy ra 2 lần và được cộng thành một.</li>'+
+    '<li>Chỉ 2 ô giờ trong cả năm bị ảnh hưởng, không làm lệch xu hướng chung.</li></ul></div></div>'+
     '<div class="rep-src">Nguồn: Amazon Selling Partner (sales_getOrderMetrics, granularity Hour), giờ địa phương Pacific (PST mùa đông, PDT mùa hè; VN = PST + 15 giờ). Giờ chưa kết thúc để trống.</div>';
 }
 function hrChartDraw(){
